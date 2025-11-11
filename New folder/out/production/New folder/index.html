@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Employee Management</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="container">
+    <h1>Employee Management</h1>
+
+    <!-- Add / Edit Employee -->
+    <div class="card">
+      <h2>Add Employee</h2>
+      <form id="addForm" novalidate>
+        <div class="grid">
+          <label>
+            Name
+            <input type="text" id="name" placeholder="Jane Doe" required minlength="2" maxlength="60">
+            <small class="error" data-for="name"></small>
+          </label>
+          <label>
+            Department
+            <input type="text" id="department" placeholder="Engineering" required minlength="2" maxlength="40">
+            <small class="error" data-for="department"></small>
+          </label>
+          <label>
+            Joining Date (dd-MM-yyyy)
+            <input type="text" id="joiningDate" placeholder="01-10-2025" required pattern="^\\d{2}-\\d{2}-\\d{4}$">
+            <small class="error" data-for="joiningDate"></small>
+          </label>
+        </div>
+        <button type="submit">Add</button>
+      </form>
+    </div>
+
+    <!-- Employees -->
+    <div class="card">
+      <h2>Employees</h2>
+      <div class="toolbar">
+        <input type="text" id="search" placeholder="Search by name…">
+        <select id="deptFilter">
+          <option value="">All departments</option>
+        </select>
+      </div>
+      <table id="empTable">
+        <thead>
+          <tr>
+            <th style="width:64px">ID</th>
+            <th>Name</th>
+            <th>Department</th>
+            <th>Joining Date</th>
+            <th style="min-width:260px">Attendance</th>
+            <th style="width:130px">Action</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <div id="emptyState" class="muted" style="display:none">No employees match your filter.</div>
+    </div>
+
+    <!-- Leave Management -->
+    <div class="card">
+      <div class="card-header">
+        <h2>Leave Management</h2>
+        <div class="actions">
+          <button id="refreshLeaves" title="Refresh">↻</button>
+        </div>
+      </div>
+
+      <form id="leaveForm" class="grid" novalidate>
+        <label>
+          Employee
+          <select id="leaveEmployee" required></select>
+          <small class="error" data-for="leaveEmployee"></small>
+        </label>
+        <label>
+          Type
+          <select id="leaveType" required>
+            <option value="">Select type</option>
+            <option value="PAID">Paid Leave</option>
+            <option value="SICK">Sick Leave</option>
+            <option value="UNPAID">Unpaid Leave</option>
+            <option value="WFH">WFH</option>
+            <option value="HALF">Half-Day (Unpaid 0.5)</option>
+          </select>
+          <small class="error" data-for="leaveType"></small>
+        </label>
+        <label>
+          From (dd-MM-yyyy)
+          <input type="text" id="leaveFrom" placeholder="05-11-2025" required>
+          <small class="error" data-for="leaveFrom"></small>
+        </label>
+        <label>
+          To (dd-MM-yyyy)
+          <input type="text" id="leaveTo" placeholder="06-11-2025" required>
+          <small class="error" data-for="leaveTo"></small>
+        </label>
+        <label style="grid-column:1/-1">
+          Reason (optional)
+          <input type="text" id="leaveReason" placeholder="Family function">
+        </label>
+        <button type="submit">Apply Leave</button>
+      </form>
+
+      <div class="subcard">
+        <h3>Pending / Recent Leaves</h3>
+        <table id="leaveTable">
+          <thead>
+            <tr>
+              <th>ID</th><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Status</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div id="leaveEmpty" class="muted" style="display:none">No leave records.</div>
+      </div>
+    </div>
+
+    <!-- Reports -->
+    <div class="card">
+      <div class="card-header">
+        <h2>Department & Attendance Report</h2>
+        <div class="actions">
+          <button id="exportCsv">Export CSV</button>
+          <button id="refreshReport" title="Refresh">↻</button>
+        </div>
+      </div>
+      <pre id="report"></pre>
+    </div>
+
+    <!-- Salary & Payslip -->
+    <div class="card">
+      <h2>Salary Calculator & Payslip</h2>
+      <div class="grid">
+        <label>
+          Employee
+          <select id="payEmp"></select>
+        </label>
+        <label>
+          Month
+          <input type="month" id="payMonth">
+        </label>
+        <label>
+          Per-Day Rate
+          <input type="number" id="payRate" placeholder="1000" min="0" step="0.01">
+        </label>
+      </div>
+      <div class="toolbar" style="margin-top:8px">
+        <button id="calcSalary">Calculate</button>
+        <button id="printPayslip" class="secondary">Download Payslip (PDF)</button>
+      </div>
+      <pre id="salaryPreview" class="mono"></pre>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <dialog id="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Attendance</h3>
+      <button id="modalClose" class="icon-btn" aria-label="Close">✕</button>
+    </div>
+    <div id="modalBody"></div>
+    <div class="modal-footer">
+      <button id="modalOk">OK</button>
+    </div>
+  </dialog>
+
+  <!-- Edit Modal -->
+  <dialog id="editDlg">
+    <form id="editForm" method="dialog">
+      <div class="modal-header">
+        <h3>Edit Employee</h3>
+        <button type="button" id="editClose" class="icon-btn">✕</button>
+      </div>
+      <div class="modal-body grid">
+        <input type="hidden" id="editId">
+        <label>Name
+          <input type="text" id="editName" required minlength="2" maxlength="60">
+          <small class="error" data-for="editName"></small>
+        </label>
+        <label>Department
+          <input type="text" id="editDept" required minlength="2" maxlength="40">
+          <small class="error" data-for="editDept"></small>
+        </label>
+        <label>Joining Date (dd-MM-yyyy)
+          <input type="text" id="editJoin" required placeholder="01-10-2025">
+          <small class="error" data-for="editJoin"></small>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button class="secondary" type="button" id="editCancel">Cancel</button>
+        <button type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Toasts -->
+  <div id="toastStack" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/script.js"></script>
+</body>
+</html>
